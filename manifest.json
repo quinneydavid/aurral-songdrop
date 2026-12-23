@@ -1,23 +1,60 @@
 {
   "id": "songdrop",
   "name": "SongDrop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "api": 1,
-  "description": "Copies each song into a folder of your own as soon as Aurral has downloaded it, ready for beets or another importer to file.",
+  "description": "Copies each song into your own music library as soon as Aurral has downloaded it, under names you choose, and asks Plex to scan it. Works with importers like beets too.",
   "repository": "https://github.com/quinneydavid/aurral-songdrop",
-  "uses": ["Your Library folder's files", "The folder you choose"],
+  "uses": [
+    "Your Library folder's files",
+    "The folder you choose",
+    "Your Plex server, if you enter one"
+  ],
   "settings": [
     {
       "key": "folder",
-      "label": "Drop folder",
+      "label": "Your folder",
       "type": "text",
       "required": true,
-      "help": "The full path of the folder your importer watches, as Aurral sees it. It must exist, and it can't be the Library folder or inside it."
+      "help": "The full path of your music library, or of the folder your importer watches, as Aurral sees it. It must exist, and it can't be the Library folder or inside it."
+    },
+    {
+      "key": "layout",
+      "label": "Folders and file name",
+      "type": "text",
+      "help": "For example {artist}/Singles/{artist} - {title}. Fields: {artist}, {title}, {album}. Use / for a folder. Leave it empty to put every song straight into your folder."
+    },
+    {
+      "key": "plexUrl",
+      "label": "Plex address",
+      "type": "text",
+      "help": "Optional. For example http://plex:32400. SongDrop then asks Plex to scan each song's folder."
+    },
+    {
+      "key": "plexToken",
+      "label": "Plex token",
+      "type": "password",
+      "help": "Needed when you enter a Plex address."
+    },
+    {
+      "key": "plexFolder",
+      "label": "Your folder as Plex sees it",
+      "type": "text",
+      "help": "Only needed when Plex uses a different path for the same folder."
     }
   ],
   "test": true,
-  "actions": [{ "id": "drop", "label": "Drop into my library", "target": "track", "admin": true }],
-  "events": ["download.finished"],
+  "actions": [
+    {
+      "id": "drop",
+      "label": "Drop into my library",
+      "target": "track",
+      "admin": true
+    }
+  ],
+  "events": [
+    "download.finished"
+  ],
   "schedule": "15m",
   "apiAccess": false
 }

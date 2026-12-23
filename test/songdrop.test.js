@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
@@ -70,6 +71,47 @@ test("the Test button refuses the Library folder", async () => {
     plugin.test({ ...input, settings: { folder: path.join(root, "library") } }),
     /can't be the Library folder/,
   );
-  assert.match((await plugin.test(input)).message, /Songs will be dropped/);
+  assert.match((await plugin.test(input)).message, /A song would go to .*Justice - Genesis\.flac$/);
   assert.deepEqual(await drops(), []);
+});
+
+test("files a song in the artist's existing folder and never beside one you have", async () => {
+  input.settings.layout = "{artist}/Singles/{artist} - {title}";
+  await fs.mkdir(path.join(root, "drop/L’Impératrice"));
+  await finished(await song("a/1.flac"), "L'Impératrice", "Agitations");
+  await finished(await song("a/2.mp3"), "L'Impératrice", "agitations");
+  assert.deepEqual(await drops(), ["L’Impératrice"]);
+  assert.deepEqual(await fs.readdir(path.join(root, "drop/L’Impératrice/Singles")), [
+    "L'Impératrice - Agitations.flac",
+  ]);
+});
+
+test("asks Plex to scan the song's folder, and retries only that when Plex was down", async () => {
+  const asked = [];
+  let up = false;
+  const plex = http.createServer((request, response) => {
+    if (!up) response.statusCode = 503;
+    asked.push([request.headers["x-plex-token"], decodeURIComponent(request.url)]);
+    const Location = [{ path: "/data/music" }];
+    const Directory = [{ key: "4", type: "artist", title: "Music", Location }];
+    response.end(JSON.stringify({ MediaContainer: { Directory } }));
+  });
+  await new Promise((resolve) => plex.listen(0, "127.0.0.1", resolve));
+  try {
+    Object.assign(input.settings, {
+      layout: "{artist}/{title}",
+      plexUrl: `http://127.0.0.1:${plex.address().port}/`,
+      plexToken: "secret",
+      plexFolder: "/data/music",
+    });
+    await finished(await song("a/1.flac"));
+    up = true;
+    await plugin.scheduled(input);
+    await plugin.scheduled(input);
+    assert.deepEqual(asked.at(-1), ["secret", "/library/sections/4/refresh?path=/data/music/Justice"]);
+    assert.equal(asked.length, 3);
+    assert.deepEqual(await fs.readdir(path.join(root, "drop/Justice")), ["Genesis.flac"]);
+  } finally {
+    plex.close();
+  }
 });
