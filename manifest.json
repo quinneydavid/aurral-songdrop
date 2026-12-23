@@ -1,0 +1,23 @@
+{
+  "id": "songdrop",
+  "name": "SongDrop",
+  "version": "0.1.0",
+  "api": 1,
+  "description": "Copies each song into a folder of your own as soon as Aurral has downloaded it, ready for beets or another importer to file.",
+  "repository": "https://github.com/quinneydavid/aurral-songdrop",
+  "uses": ["Your Library folder's files", "The folder you choose"],
+  "settings": [
+    {
+      "key": "folder",
+      "label": "Drop folder",
+      "type": "text",
+      "required": true,
+      "help": "The full path of the folder your importer watches, as Aurral sees it. It must exist, and it can't be the Library folder or inside it."
+    }
+  ],
+  "test": true,
+  "actions": [{ "id": "drop", "label": "Drop into my library", "target": "track", "admin": true }],
+  "events": ["download.finished"],
+  "schedule": "15m",
+  "apiAccess": false
+}
